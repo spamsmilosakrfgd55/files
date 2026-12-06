@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grand Theft Iron</title>
+<style>
+  :root {
+    --bg: #0e1117;
+    --surface: #161b22;
+    --surface-hover: #21262d;
+    --border: #30363d;
+    --text-main: #f0f6fc;
+    --text-muted: #8b949e;
+    --accent: #2f81f7;
+    --accent-hover: #1f6feb;
+    --error: #f85149;
+    --radius: 6px;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    height: 100vh;
+    background-color: var(--bg);
+    color: var(--text-main);
+    overflow: hidden;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+  }
+
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* --- LOGIN --- */
+  #loginScreen {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .login-box {
+    width: 360px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+  }
+
+  .login-box h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 24px;
+    text-align: center;
+    color: #fff;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-main);
+    font-size: 0.95rem;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+  }
+
+  .error-msg {
+    color: var(--error);
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    min-height: 20px;
+    text-align: center;
+  }
+
+  .login-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: var(--radius);
+  }
+
+  .login-btn:hover {
+    background: var(--accent-hover);
+  }
+
+  .signup-row {
+    margin-top: 24px;
+    text-align: center;
+  }
+
+  .signup-row button {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 0.9rem;
+    border-radius: var(--radius);
+  }
+
+  .signup-row button:hover {
+    background: var(--surface-hover);
+  }
+
+  /* --- LAUNCHER --- */
+  #launcherScreen {
+    display: none;
+    height: 100vh;
+    flex-direction: column;
+  }
+
+  .topbar {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar .user-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.9rem;
+  }
+
+  .topbar .user-info span {
+    color: var(--text-muted);
+  }
+
+  .topbar .user-info strong {
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .logout-btn {
+    padding: 6px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 0.85rem;
+    border-radius: var(--radius);
+  }
+
+  .logout-btn:hover {
+    background: var(--surface-hover);
+  }
+
+  .layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 48px;
+    background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.4));
+  }
+
+  .game-title {
+    font-size: 3.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    margin-bottom: auto;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+
+  .game-title span {
+    color: var(--accent);
+  }
+
+  .controls {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    border-radius: var(--radius);
+  }
+
+  .version-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 240px;
+  }
+
+  .version-picker label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .version-picker select {
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-main);
+    font-size: 0.95rem;
+    appearance: none;
+  }
+
+  .play-btn {
+    padding: 16px 64px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius);
+  }
+
+  .play-btn:hover {
+    background: var(--accent-hover);
+  }
+
+  /* --- MODAL --- */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+  }
+
+  .modal-backdrop.show {
+    display: flex;
+  }
+
+  .modal {
+    width: 400px;
+    max-width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+
+  .modal h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: #fff;
+  }
+
+  .modal p {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+
+  .discord-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 12px;
+    text-align: center;
+    font-family: monospace;
+    font-size: 1.1rem;
+    color: var(--text-main);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+  }
+
+  .modal-close {
+    width: 100%;
+    padding: 12px;
+    background: var(--surface-hover);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+  }
+
+  .modal-close:hover {
+    background: var(--border);
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <h1>Sign In</h1>
+
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="username" />
+    </div>
+
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Password" />
+    </div>
+
+    <div class="error-msg" id="loginError"></div>
+
+    <button class="login-btn" id="loginBtn">Log In</button>
+
+    <div class="signup-row">
+      <button id="requestBtn">Request Early Access</button>
+    </div>
+  </div>
+</div>
+
+<!-- LAUNCHER SCREEN -->
+<div id="launcherScreen">
+  <header class="topbar">
+    <div class="user-info">
+      <span>Logged in as <strong id="currentUser"></strong></span>
+      <button class="logout-btn" id="logoutBtn">Log out</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="main">
+      <div class="game-title">Grand Theft <span>Iron</span></div>
+
+      <div class="controls">
+        <div class="version-picker">
+          <label>Game Version</label>
+          <select id="versionSelect">
+            <option value="v1.0.0" data-url="https://www.google.com">Preview D6M12Y26 (Latest)</option>
+            <option value="v0.9.5" data-url="https://spamsmilosakrfgd55.github.io/files/result">Preview D29M11Y26</option>
+          </select>
+        </div>
+
+        <button id="playBtn" class="play-btn">Play</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- EARLY ACCESS MODAL -->
+<div class="modal-backdrop" id="accessModal">
+  <div class="modal">
+    <h2>Request Access</h2>
+    <p>Accounts are currently whitelisted. Message me on Discord to get your username added.</p>
+    <div class="discord-box">smilosak_999</div>
+    <button class="modal-close" id="closeModal">Close</button>
+  </div>
+</div>
+
+<script>
+  // Uživatelé
+  var USERS = [
+    { user: 'smilosak', pass: 'admin' },
+    { user: 'test', pass: 'test' },
+    { user: 'skiplogin', pass: 'skiplogin' },
+    { user: 'slavik', pass: 'osada' },
+    { user: 'tirmo', pass: 'vojt' },
+    { user: 'petronix', pass: 'vojta' },
+  ];
+
+  var loginScreen = document.getElementById('loginScreen');
+  var launcherScreen = document.getElementById('launcherScreen');
+  var loginUser = document.getElementById('loginUser');
+  var loginPass = document.getElementById('loginPass');
+  var loginError = document.getElementById('loginError');
+  var loginBtn = document.getElementById('loginBtn');
+
+  var SESSION_DURATION = 3 * 24 * 60 * 60 * 1000; // 3 dny
+
+  function showLauncher(username) {
+    loginScreen.style.display = 'none';
+    launcherScreen.style.display = 'flex';
+    document.getElementById('currentUser').textContent = username;
+  }
+
+  function checkSession() {
+    var savedUser = localStorage.getItem('gti_user');
+    var loginTime = localStorage.getItem('gti_login_time');
+
+    if (savedUser && loginTime) {
+      var timePassed = Date.now() - parseInt(loginTime, 10);
+      if (timePassed < SESSION_DURATION) {
+        showLauncher(savedUser);
+      } else {
+        localStorage.removeItem('gti_user');
+        localStorage.removeItem('gti_login_time');
+      }
+    }
+  }
+
+  // LOGIN FUNKCE
+  function doLogin() {
+    var u = loginUser.value.trim().toLowerCase();
+    var p = loginPass.value.trim();
+
+    if (!u || !p) {
+      loginError.textContent = 'Please fill in both fields.';
+      return;
+    }
+
+    var valid = false;
+    for (var i = 0; i < USERS.length; i++) {
+      if (USERS[i].user === u && USERS[i].pass === p) {
+        valid = true;
+        break;
+      }
+    }
+
+    if (valid) {
+      loginError.textContent = '';
+      localStorage.setItem('gti_user', u);
+      localStorage.setItem('gti_login_time', Date.now().toString());
+      showLauncher(u);
+    } else {
+      loginError.textContent = 'Invalid credentials. (smilosak/admin or test/test)';
+    }
+  }
+
+  // EVENT LISTENERY
+  loginBtn.addEventListener('click', doLogin);
+  
+  loginPass.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      doLogin();
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', function() {
+    localStorage.removeItem('gti_user');
+    localStorage.removeItem('gti_login_time');
+    launcherScreen.style.display = 'none';
+    loginScreen.style.display = 'flex';
+    loginPass.value = '';
+    loginError.textContent = '';
+    loginUser.focus();
+  });
+
+  // MODAL
+  var modal = document.getElementById('accessModal');
+  document.getElementById('requestBtn').addEventListener('click', function() {
+    modal.classList.add('show');
+  });
+  
+  document.getElementById('closeModal').addEventListener('click', function() {
+    modal.classList.remove('show');
+  });
+
+  // PLAY BUTTON (přesměrování ve stejném okně)
+  document.getElementById('playBtn').addEventListener('click', function() {
+    var select = document.getElementById('versionSelect');
+    var targetUrl = select.options[select.selectedIndex].getAttribute('data-url');
+
+    if (targetUrl) {
+      window.location.href = targetUrl; 
+    } else {
+      alert('No URL configured for this version.');
+    }
+  });
+
+  checkSession();
+</script>
+</body>
+</html>
