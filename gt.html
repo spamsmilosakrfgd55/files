@@ -321,9 +321,31 @@
   .modal-close:hover {
     background: var(--border);
   }
+
+  /* --- LOADING VIDEO OVERLAY --- */
+  #loadingOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #loadingVideo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 </style>
 </head>
 <body>
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay">
+  <video id="loadingVideo" src="https://spamsmilosakrfgd55.github.io/files/ldg.mp4" playsinline preload="auto"></video>
+</div>
 
 <!-- LOGIN SCREEN -->
 <div id="loginScreen">
@@ -487,15 +509,40 @@
     modal.classList.remove('show');
   });
 
-  // PLAY BUTTON (přesměrování ve stejném okně)
+  // PLAY BUTTON + LOADING VIDEO
   document.getElementById('playBtn').addEventListener('click', function() {
     var select = document.getElementById('versionSelect');
     var targetUrl = select.options[select.selectedIndex].getAttribute('data-url');
 
-    if (targetUrl) {
-      window.location.href = targetUrl; 
-    } else {
+    if (!targetUrl) {
       alert('No URL configured for this version.');
+      return;
+    }
+
+    var overlay = document.getElementById('loadingOverlay');
+    var video = document.getElementById('loadingVideo');
+
+    overlay.style.display = 'flex';
+
+    // Po skončení videa přesměruje
+    video.onended = function() {
+      window.location.href = targetUrl;
+    };
+
+    // Pokud video selže (např. výpadek sítě), přesměruje rovnou
+    video.onerror = function() {
+      window.location.href = targetUrl;
+    };
+
+    // Spuštění videa (s fallbackem, pokud by prohlížeč blokoval zvuk)
+    var playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(function() {
+        video.muted = true;
+        video.play().catch(function() {
+          window.location.href = targetUrl;
+        });
+      });
     }
   });
 
