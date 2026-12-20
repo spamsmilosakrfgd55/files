@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #0b0b0e;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      touch-action: none;
+    }
+
+    .app {
+      width: 100vw;
+      height: 100dvh;
+      max-width: calc(100dvh * 9 / 16);
+      aspect-ratio: 9 / 16;
+      display: flex;
+      flex-direction: column;
+      background-color: #121218;
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (min-aspect-ratio: 9/16) {
+      .app {
+        width: auto;
+        height: 100dvh;
+      }
+    }
+
+    iframe {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: none;
+      background-color: #000;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .controls {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      touch-action: none;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: clamp(10px, 3vw, 18px);
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 3 / 2;
+    }
+
+    .key-btn {
+      background: linear-gradient(145deg, #252530, #1a1a22);
+      border: 2px solid #323242;
+      border-radius: 16px;
+      color: #d8d8e6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #0e0e14, 0 8px 16px rgba(0, 0, 0, 0.5);
+      transition: transform 0.05s ease, background 0.05s ease, box-shadow 0.05s ease, border-color 0.05s ease;
+      touch-action: none;
+      outline: none;
+    }
+
+    .key-btn svg {
+      width: 42%;
+      height: 42%;
+      fill: currentColor;
+      pointer-events: none;
+    }
+
+    .key-btn.active {
+      background: linear-gradient(145deg, #3b82f6, #2563eb);
+      border-color: #60a5fa;
+      color: #ffffff;
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #1d4ed8, 0 0 18px rgba(59, 130, 246, 0.55);
+    }
+
+    .key-up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .key-left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .key-down {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .key-right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <iframe
+      id="gameFrame"
+      src="https://spamsmilosakrfgd55.github.io/files/gtiRR"
+      allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope"
+      allowfullscreen>
+    </iframe>
+
+    <div class="controls" id="controlsArea">
+      <div class="dpad">
+        <button class="key-btn key-up" data-key="w" data-code="KeyW" data-keycode="87" type="button" aria-label="Up">
+          <svg viewBox="0 0 24 24"><path d="M12 4l-8 10h16z"/></svg>
+        </button>
+        <button class="key-btn key-left" data-key="a" data-code="KeyA" data-keycode="65" type="button" aria-label="Left">
+          <svg viewBox="0 0 24 24"><path d="M4 12l10-8v16z"/></svg>
+        </button>
+        <button class="key-btn key-down" data-key="s" data-code="KeyS" data-keycode="83" type="button" aria-label="Down">
+          <svg viewBox="0 0 24 24"><path d="M12 20l8-10H4z"/></svg>
+        </button>
+        <button class="key-btn key-right" data-key="d" data-code="KeyD" data-keycode="68" type="button" aria-label="Right">
+          <svg viewBox="0 0 24 24"><path d="M20 12L10 4v16z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*
+     * =========================================================================
+     * SKRIPT PRO PŘÍJEM ZPRÁV V CÍLOVÉ STRÁNCE (UVNITŘ IFRAME - CROSS-ORIGIN)
+     * Vložte tento kód do stránky načítané v iframe:
+     *
+     * window.addEventListener('message', (e) => {
+     *   if (!e.data || e.data.type !== 'KEY_EVENT') return;
+     *   const { event, key, code, keyCode } = e.data;
+     *   const evt = new KeyboardEvent(event, {
+     *     key: key,
+     *     code: code,
+     *     keyCode: keyCode,
+     *     which: keyCode,
+     *     bubbles: true,
+     *     cancelable: true
+     *   });
+     *   window.dispatchEvent(evt);
+     *   document.dispatchEvent(evt);
+     * });
+     * =========================================================================
+     */
+
+    const iframe = document.getElementById('gameFrame');
+    const controlsArea = document.getElementById('controlsArea');
+    const buttons = Array.from(document.querySelectorAll('.key-btn'));
+
+    // Sleduje aktivní pointer ID a dotyky pro každou klávesu (plná podpora multi-touch)
+    const activeKeys = new Map(); // code -> Set of pointerIds
+
+    // Zablokování kontextového menu při dlouhém podržení
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    function sendKeyEvent(type, key, code, keyCode) {
+      // 1. Přímé odeslání syntetických KeyboardEvent na contentWindow a contentDocument (same-origin)
+      try {
+        const win = iframe.contentWindow;
+        const doc = iframe.contentDocument;
+
+        if (win && doc) {
+          const eventInit = {
+            key: key,
+            code: code,
+            keyCode: keyCode,
+            which: keyCode,
+            bubbles: true,
+            cancelable: true,
+            view: win
+          };
+
+          const winEvent = new KeyboardEvent(type, eventInit);
+          const docEvent = new KeyboardEvent(type, eventInit);
+
+          win.dispatchEvent(winEvent);
+          doc.dispatchEvent(docEvent);
+        }
+      } catch (err) {
+        // Cross-origin omezení brání přímému přístupu k contentDocument – pokračuje přes postMessage
+      }
+
+      // 2. Odeslání přes postMessage (pro cross-origin komunikaci)
+      try {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.postMessage(
+            {
+              type: 'KEY_EVENT',
+              event: type,
+              key: key,
+              code: code,
+              keyCode: keyCode
+            },
+            '*'
+          );
+        }
+      } catch (err) {
+        // Ignorovat chyby při neinicializovaném iframe
+      }
+    }
+
+    function pressKey(btn, pointerId) {
+      const key = btn.dataset.key;
+      const code = btn.dataset.code;
+      const keyCode = Number(btn.dataset.keycode);
+
+      if (!activeKeys.has(code)) {
+        activeKeys.set(code, new Set());
+      }
+
+      const pointers = activeKeys.get(code);
+      if (!pointers.has(pointerId)) {
+        const wasEmpty = pointers.size === 0;
+        pointers.add(pointerId);
+        if (wasEmpty) {
+          btn.classList.add('active');
+          sendKeyEvent('keydown', key, code, keyCode);
+        }
+      }
+    }
+
+    function releaseKey(btn, pointerId) {
+      const key = btn.dataset.key;
+      const code = btn.dataset.code;
+      const keyCode = Number(btn.dataset.keycode);
+
+      if (!activeKeys.has(code)) return;
+
+      const pointers = activeKeys.get(code);
+      if (pointers.has(pointerId)) {
+        pointers.delete(pointerId);
+        if (pointers.size === 0) {
+          btn.classList.remove('active');
+          sendKeyEvent('keyup', key, code, keyCode);
+        }
+      }
+    }
+
+    function releaseAllForPointer(pointerId) {
+      buttons.forEach((btn) => releaseKey(btn, pointerId));
+    }
+
+    // Podpora Pointer Events (řeší myš, dotyk i stylus jednotně)
+    buttons.forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        pressKey(btn, e.pointerId);
+      });
+
+      btn.addEventListener('pointerup', (e) => {
+        e.preventDefault();
+        releaseKey(btn, e.pointerId);
+      });
+
+      btn.addEventListener('pointercancel', (e) => {
+        e.preventDefault();
+        releaseKey(btn, e.pointerId);
+      });
+
+      btn.addEventListener('pointerleave', (e) => {
+        releaseKey(btn, e.pointerId);
+      });
+
+      // Fallback pro starší touch/mouse zařízení
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+      }, { passive: false });
+
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+      }, { passive: false });
+
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+      });
+
+      btn.addEventListener('mouseup', (e) => {
+        e.preventDefault();
+      });
+    });
+
+    // Globální pojistka pro uvolnění kláves při puštění kdekoli mimo tlačítko
+    window.addEventListener('pointerup', (e) => releaseAllForPointer(e.pointerId));
+    window.addEventListener('pointercancel', (e) => releaseAllForPointer(e.pointerId));
+    window.addEventListener('blur', () => {
+      buttons.forEach((btn) => {
+        const code = btn.dataset.code;
+        if (activeKeys.has(code) && activeKeys.get(code).size > 0) {
+          activeKeys.get(code).clear();
+          btn.classList.remove('active');
+          sendKeyEvent('keyup', btn.dataset.key, code, Number(btn.dataset.keycode));
+        }
+      });
+    });
+
+    // Umožní plynulý přejezd prstem z jednoho tlačítka na druhé (např. A <-> D)
+    controlsArea.addEventListener('pointermove', (e) => {
+      if (e.buttons === 0 && e.pointerType === 'mouse') return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const targetBtn = el ? el.closest('.key-btn') : null;
+
+      buttons.forEach((btn) => {
+        if (btn === targetBtn) {
+          pressKey(btn, e.pointerId);
+        } else {
+          releaseKey(btn, e.pointerId);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
